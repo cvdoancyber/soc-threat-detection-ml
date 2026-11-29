@@ -8,6 +8,33 @@
 | LightGBM | 0.9667 | 0.6316 | 0.764 | 0.0287 | 0.9624 | 0.9661 | 0.4334 | 2.69 |
 | IsolationForest (unsupervised) | 0.9767 | 0.6161 | 0.7555 | 0.0195 | 0.9419 | 0.954 | 0.5377 | 0.67 |
 
+## nids_modern: UNSW-NB15
+
+| Model | precision | recall | f1 | fpr | roc_auc | pr_auc | recall@fpr=1% | train_seconds |
+|---|---|---|---|---|---|---|---|---|
+| LogisticRegression | 0.8389 | 0.9404 | 0.8868 | 0.2213 | 0.967 | 0.9754 | 0.7457 | 9.5 |
+| RandomForest | 0.8398 | 0.9816 | 0.9052 | 0.2294 | 0.9839 | 0.9879 | 0.8547 | 29.92 |
+| LightGBM | 0.8225 | 0.9838 | 0.8959 | 0.2602 | 0.9841 | 0.9884 | 0.8633 | 5.26 |
+| IsolationForest (unsupervised) | 0.9588 | 0.2492 | 0.3956 | 0.0131 | 0.8529 | 0.8796 | 0.2402 | 0.83 |
+
+## nids_modern: CIC-IDS2017 (random split)
+
+| Model | precision | recall | f1 | fpr | roc_auc | pr_auc | recall@fpr=1% | train_seconds |
+|---|---|---|---|---|---|---|---|---|
+| LogisticRegression | 0.912 | 0.9848 | 0.947 | 0.0195 | 0.9959 | 0.9771 | 0.9458 | 42.45 |
+| RandomForest | 0.9941 | 0.999 | 0.9965 | 0.0012 | 1.0 | 0.9998 | 0.9999 | 36.91 |
+| LightGBM | 0.9949 | 0.9996 | 0.9972 | 0.0011 | 1.0 | 0.9999 | 1.0 | 20.27 |
+| IsolationForest (unsupervised) | 0.3453 | 0.0261 | 0.0486 | 0.0102 | 0.9432 | 0.6496 | 0.0244 | 2.61 |
+
+## nids_modern: CIC-IDS2017 (temporal: train Mon-Thu, test Fri)
+
+| Model | precision | recall | f1 | fpr | roc_auc | pr_auc | recall@fpr=1% | train_seconds |
+|---|---|---|---|---|---|---|---|---|
+| LogisticRegression | 0.9431 | 0.286 | 0.4388 | 0.012 | 0.5655 | 0.6378 | 0.2859 | 16.45 |
+| RandomForest | 0.9975 | 0.2821 | 0.4399 | 0.0005 | 0.8102 | 0.7703 | 0.2861 | 32.1 |
+| LightGBM | 0.9469 | 0.2287 | 0.3684 | 0.0089 | 0.6333 | 0.6711 | 0.2833 | 18.8 |
+| IsolationForest (unsupervised) | 0.3699 | 0.0604 | 0.1038 | 0.0717 | 0.8752 | 0.6749 | 0.0 | 2.51 |
+
 ## logs
 
 | Model | precision | recall | f1 | fpr | roc_auc | pr_auc | recall@fpr=1% | train_seconds |

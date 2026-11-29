@@ -1,0 +1,121 @@
+{
+  "dataset": {
+    "train": 175341,
+    "test": 82332,
+    "test_attack_ratio": 0.5506
+  },
+  "models": {
+    "LogisticRegression": {
+      "precision": 0.8389,
+      "recall": 0.9404,
+      "f1": 0.8868,
+      "fpr": 0.2213,
+      "roc_auc": 0.967,
+      "pr_auc": 0.9754,
+      "recall@fpr=1%": 0.7457,
+      "tp": 42632,
+      "fp": 8188,
+      "fn": 2700,
+      "tn": 28812,
+      "precision@100": 1.0,
+      "precision@1000": 1.0,
+      "train_seconds": 9.5,
+      "recall_by_class": {
+        "Analysis": 0.9143,
+        "Backdoor": 0.9846,
+        "DoS": 0.9755,
+        "Exploits": 0.9442,
+        "Fuzzers": 0.6988,
+        "Generic": 0.9988,
+        "Normal": 0.2213,
+        "Reconnaissance": 0.9857,
+        "Shellcode": 0.9683,
+        "Worms": 0.9773
+      }
+    },
+    "RandomForest": {
+      "precision": 0.8398,
+      "recall": 0.9816,
+      "f1": 0.9052,
+      "fpr": 0.2294,
+      "roc_auc": 0.9839,
+      "pr_auc": 0.9879,
+      "recall@fpr=1%": 0.8547,
+      "tp": 44498,
+      "fp": 8489,
+      "fn": 834,
+      "tn": 28511,
+      "precision@100": 1.0,
+      "precision@1000": 1.0,
+      "train_seconds": 29.92,
+      "recall_by_class": {
+        "Analysis": 1.0,
+        "Backdoor": 1.0,
+        "DoS": 0.9988,
+        "Exploits": 0.9944,
+        "Fuzzers": 0.8743,
+        "Generic": 1.0,
+        "Normal": 0.2294,
+        "Reconnaissance": 0.9994,
+        "Shellcode": 0.9921,
+        "Worms": 1.0
+      }
+    },
+    "LightGBM": {
+      "precision": 0.8225,
+      "recall": 0.9838,
+      "f1": 0.8959,
+      "fpr": 0.2602,
+      "roc_auc": 0.9841,
+      "pr_auc": 0.9884,
+      "recall@fpr=1%": 0.8633,
+      "tp": 44599,
+      "fp": 9626,
+      "fn": 733,
+      "tn": 27374,
+      "precision@100": 1.0,
+      "precision@1000": 1.0,
+      "train_seconds": 5.26,
+      "recall_by_class": {
+        "Analysis": 0.9675,
+        "Backdoor": 1.0,
+        "DoS": 0.9993,
+        "Exploits": 0.9953,
+        "Fuzzers": 0.8926,
+        "Generic": 0.9999,
+        "Normal": 0.2602,
+        "Reconnaissance": 0.9994,
+        "Shellcode": 0.9947,
+        "Worms": 1.0
+      }
+    },
+    "IsolationForest (unsupervised)": {
+      "precision": 0.9588,
+      "recall": 0.2492,
+      "f1": 0.3956,
+      "fpr": 0.0131,
+      "roc_auc": 0.8529,
+      "pr_auc": 0.8796,
+      "recall@fpr=1%": 0.2402,
+      "tp": 11296,
+      "fp": 485,
+      "fn": 34036,
+      "tn": 36515,
+      "precision@100": 0.94,
+      "precision@1000": 0.941,
+      "train_seconds": 0.83,
+      "recall_by_class": {
+        "Analysis": 0.0192,
+        "Backdoor": 0.0583,
+        "DoS": 0.0734,
+        "Exploits": 0.0314,
+        "Fuzzers": 0.0239,
+        "Generic": 0.5514,
+        "Normal": 0.0131,
+        "Reconnaissance": 0.0143,
+        "Shellcode": 0.0,
+        "Worms": 0.0
+      }
+    }
+  }
+}

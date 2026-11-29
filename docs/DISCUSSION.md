@@ -100,31 +100,76 @@ Nhận xét:
 2. **Cẩn thận dataset bias**: `directory_length` chiếm 41% gain vì trong dataset, URL hợp lệ thường chỉ là trang chủ (không có đường dẫn) còn URL phishing thường có đường dẫn sâu. Trên traffic thật, người dùng truy cập rất nhiều URL hợp lệ có đường dẫn dài, nên FPR thực tế sẽ cao hơn con số ở đây. Bắt buộc phải đánh giá lại trên log proxy của chính tổ chức trước khi triển khai.
 3. FPR 4,6% vẫn quá cao nếu dùng để **chặn tự động**. Mô hình phù hợp hơn cho việc **xếp hạng email bị báo cáo** trong hàng đợi triage: analyst xử lý các URL điểm cao trước.
 
+### 3.4 Kiểm chứng NIDS trên dataset hiện đại: UNSW-NB15 và CIC-IDS2017
+
+NSL-KDD dựa trên traffic năm 1998, nên các mô hình ở 3.1 được chạy lại (cùng cấu hình, xem `src/soc_ml/nids_modern.py`) trên hai dataset mới hơn:
+
+- **UNSW-NB15** (2015): 9 nhóm tấn công hiện đại, bộ chia train/test chính thức (175.341 / 82.332 flow). Trong bản phát hành, hai file bị đặt tên ngược nhau; code lấy file lớn làm train như bài báo mô tả.
+- **CIC-IDS2017** (2017): 2,83 triệu flow trong 5 ngày làm việc, mỗi ngày có tấn công khác nhau. Còn 2.827.876 flow sau khi bỏ dòng lỗi (NaN/vô cực). Thử hai cách chia:
+  - *ngẫu nhiên* 70/30, sau khi bỏ flow trùng lặp; đây là cách nhiều bài báo dùng.
+  - *theo thời gian*: train thứ Hai đến thứ Năm, test thứ Sáu. **Bot, PortScan và DDoS chỉ có ở thứ Sáu**, nên mô hình chưa từng thấy chúng, đúng với tình huống vận hành thật. Isolation Forest học trên traffic thứ Hai (toàn bình thường).
+
+| Thí nghiệm | Mô hình | Precision | Recall | F1 | FPR | PR-AUC | Recall@FPR 1% |
+|---|---|---|---|---|---|---|---|
+| UNSW-NB15 | Logistic Regression | 0,839 | 0,940 | 0,887 | 22,1% | 0,975 | 0,746 |
+| UNSW-NB15 | Random Forest | 0,840 | 0,982 | **0,905** | 22,9% | 0,988 | 0,855 |
+| UNSW-NB15 | LightGBM | 0,823 | **0,984** | 0,896 | 26,0% | **0,988** | **0,863** |
+| UNSW-NB15 | Isolation Forest | **0,959** | 0,249 | 0,396 | **1,3%** | 0,880 | 0,240 |
+| CIC-IDS2017, chia ngẫu nhiên | Logistic Regression | 0,912 | 0,985 | 0,947 | 2,0% | 0,977 | 0,946 |
+| CIC-IDS2017, chia ngẫu nhiên | Random Forest | 0,994 | 0,999 | 0,997 | 0,12% | 1,000 | 1,000 |
+| CIC-IDS2017, chia ngẫu nhiên | LightGBM | **0,995** | **1,000** | **0,997** | **0,11%** | **1,000** | **1,000** |
+| CIC-IDS2017, chia ngẫu nhiên | Isolation Forest | 0,345 | 0,026 | 0,049 | 1,0% | 0,650 | 0,024 |
+| CIC-IDS2017, theo thời gian | Logistic Regression | 0,943 | **0,286** | **0,439** | 1,2% | 0,638 | 0,286 |
+| CIC-IDS2017, theo thời gian | Random Forest | **0,998** | 0,282 | **0,440** | **0,05%** | **0,770** | **0,286** |
+| CIC-IDS2017, theo thời gian | LightGBM | 0,947 | 0,229 | 0,368 | 0,9% | 0,671 | 0,283 |
+| CIC-IDS2017, theo thời gian | Isolation Forest | 0,370 | 0,060 | 0,104 | 7,2% | 0,675 | 0,000 |
+
+Recall theo loại tấn công thứ Sáu (chia theo thời gian, ngưỡng mặc định):
+
+| Mô hình | DDoS | PortScan | Bot |
+|---|---|---|---|
+| Random Forest | 0,64 | 0,00 | 0,00 |
+| LightGBM | 0,51 | 0,00 | 0,00 |
+| Isolation Forest | 0,13 | 0,00 | 0,01 |
+
+![CIC-IDS2017 temporal](../results/figures/nids_cic_temporal_curves.png)
+
+Nhận xét, đặt cạnh kết luận ở 3.1:
+
+1. **Kết luận "mô hình có giám sát kém với tấn công mới" được xác nhận, và còn rõ hơn.** Cùng là CIC-IDS2017, chia ngẫu nhiên cho F1 0,997 nhưng chia theo thời gian chỉ còn 0,37 đến 0,44. PortScan và Bot hoàn toàn không bị phát hiện. Con số gần 100% hay thấy trong các bài báo về CIC-IDS2017 chủ yếu là do chia ngẫu nhiên: train và test chứa cùng một kiểu tấn công từ cùng một buổi.
+2. **Kết luận "Isolation Forest bắt tấn công mới tốt hơn" thì KHÔNG đúng trên dữ liệu hiện đại.** IF chỉ bắt 25% tấn công trên UNSW-NB15 và gần như không bắt gì trên CIC-IDS2017. Lý do: DDoS, PortScan, Bot hay brute-force, xét *từng flow riêng lẻ*, trông giống flow bình thường (ngắn, ít byte). Cái bất thường nằm ở *tập hợp* flow, ví dụ một IP mở hàng nghìn kết nối tới hàng nghìn cổng trong một phút. Ở NSL-KDD, IF làm tốt vì dataset đã có sẵn các đặc trưng gộp theo cửa sổ 2 giây (`count`, `srv_count`, `dst_host_*`). Bài học: **anomaly detection cho NIDS chỉ hiệu quả khi có đặc trưng gộp theo host và theo cửa sổ thời gian.** Đây là bước feature engineering cần làm trên Zeek/NetFlow (vd số cổng đích khác nhau mỗi IP nguồn mỗi phút) trước khi chạy IF.
+3. **Ngưỡng bị trôi theo ngày (drift).** Ngưỡng IF đặt ở FPR 1% trên traffic thứ Hai cho FPR thực tế 7,2% trên traffic bình thường của thứ Sáu. Ở quy mô 2 triệu flow/ngày, đó là hơn 10.000 cảnh báo giả. Ngưỡng phải được hiệu chỉnh lại thường xuyên trên dữ liệu gần nhất.
+4. **UNSW-NB15 có FPR rất cao (22% đến 26%)** với mọi mô hình có giám sát, dù PR-AUC khoảng 0,99. Traffic bình thường ở tập test khác phân phối so với tập train (vấn đề đã được nhiều nghiên cứu ghi nhận về bộ chia chính thức của UNSW-NB15). Ngưỡng 0,5 chọn trên train không còn phù hợp. Nếu đặt ngưỡng theo ngân sách FPR 1% thì LightGBM vẫn bắt được 86% tấn công. Một lần nữa, **chọn ngưỡng theo ngân sách cảnh báo quan trọng ngang chọn mô hình.**
+5. Giữa các mô hình có giám sát, Random Forest và LightGBM tương đương nhau. Random Forest nhỉnh hơn một chút khi chia theo thời gian (FPR 0,05%, PR-AUC 0,77). Logistic Regression vẫn kém hơn rõ, trừ trường hợp tấn công mới, nơi mọi mô hình đều thất bại như nhau.
+
+Lưu ý về nguồn dữ liệu: hai dataset này được tải từ bản sao trên GitHub LFS vì trang chính thức không truy cập được từ môi trường chạy thí nghiệm. Tổng số dòng CIC-IDS2017 (2.830.743) và phân bố nhãn khớp với bản chính thức.
+
 ## 4. Tổng hợp đánh đổi
 
 | Tiêu chí | Có giám sát (RF, LightGBM) | Không giám sát (IF, LOF, PCA, n-gram) |
 |---|---|---|
 | Cần nhãn | Có, nhiều và sạch | Không, chỉ cần dữ liệu "bình thường" |
 | Tấn công đã biết | Rất tốt | Tốt vừa |
-| Tấn công/lỗi mới | Kém (NSL-KDD: 0,28 đến 0,31 recall) | Tốt hơn rõ (IF: 0,59) |
+| Tấn công/lỗi mới | Kém (NSL-KDD: 0,28 đến 0,31 recall; CIC-IDS2017 chia theo thời gian: PortScan và Bot recall 0) | Chỉ tốt hơn khi có đặc trưng gộp theo host và cửa sổ thời gian (NSL-KDD: 0,59). Trên flow đơn lẻ (CIC-IDS2017, UNSW-NB15) thì kém |
 | Cảnh báo giả | Thấp | Cao hơn, phải gom/làm giàu |
 | Giải thích | Feature importance, SHAP | Phần dư, event bất ngờ, khoảng cách lân cận |
-| Rủi ro chính | Học thuộc dataset, drift khi traffic thay đổi | Chọn sai mô hình cho hình dạng bất thường (IF trên HDFS) |
+| Rủi ro chính | Học thuộc dataset, drift khi traffic thay đổi, kết quả đẹp giả tạo khi chia ngẫu nhiên | Chọn sai mô hình hoặc đặc trưng cho hình dạng bất thường (IF trên HDFS và trên flow đơn lẻ), ngưỡng trôi theo ngày |
 
 Trong ba họ có giám sát, **LightGBM là lựa chọn mặc định hợp lý**: chính xác ngang hoặc hơn Random Forest, train nhanh hơn, xử lý dữ liệu dạng bảng tốt và dễ export. Logistic Regression chỉ nên dùng làm baseline hoặc khi yêu cầu giải thích tuyến tính là bắt buộc.
 
 ## 5. Khuyến nghị triển khai trong SOC
 
 1. **Dùng ML để xếp hạng, không để thay rule.** Đưa điểm rủi ro vào SIEM/SOAR như một trường để sắp xếp hàng đợi; đo bằng precision@k theo năng lực ca trực.
-2. **Kết hợp hai lớp**: mô hình có giám sát cho các mẫu tấn công đã biết, cộng anomaly detection để bắt cái mới; cảnh báo nào được cả hai lớp gắn cờ thì đẩy độ ưu tiên lên cao nhất.
+2. **Kết hợp hai lớp**: mô hình có giám sát cho các mẫu tấn công đã biết, cộng anomaly detection để bắt cái mới; cảnh báo nào được cả hai lớp gắn cờ thì đẩy độ ưu tiên lên cao nhất. Với traffic mạng, lớp anomaly phải chạy trên **đặc trưng gộp theo host và cửa sổ thời gian** (số kết nối, số cổng hay IP đích khác nhau mỗi phút...), không chạy trên từng flow (xem 3.4).
 3. **Đặt ngưỡng theo ngân sách cảnh báo** (vd FPR 0,1% đến 1%) trên dữ liệu bình thường gần nhất của chính tổ chức, và hiệu chỉnh lại định kỳ.
 4. **Vòng phản hồi nhãn**: kết luận của analyst (true/false positive) phải được ghi về để train lại mô hình có giám sát; đây là nguồn nhãn rẻ nhất của SOC.
 5. **Giám sát drift**: theo dõi phân phối điểm và tỉ lệ cảnh báo mỗi ngày; drift lớn thường là do thay đổi hạ tầng (thêm dịch vụ, đổi log format) chứ không phải tấn công.
-6. **Đánh giá theo thời gian** (train trên quá khứ, test trên tương lai) thay vì chia ngẫu nhiên, để tránh lạc quan quá mức như kết quả có giám sát trên HDFS.
+6. **Đánh giá theo thời gian** (train trên quá khứ, test trên tương lai) thay vì chia ngẫu nhiên. Trên CIC-IDS2017, cùng một mô hình có F1 0,997 khi chia ngẫu nhiên nhưng chỉ 0,44 khi chia theo thời gian (xem 3.4).
 
 ## 6. Giới hạn của thí nghiệm
 
-- NSL-KDD dựa trên traffic mô phỏng năm 1998 và không đại diện cho mạng hiện đại (TLS, cloud, East-West traffic). Nên kiểm chứng lại trên CIC-IDS2017/2018 hoặc UNSW-NB15, hay tốt nhất là NetFlow của tổ chức.
+- NSL-KDD dựa trên traffic mô phỏng năm 1998. Phần 3.4 đã kiểm chứng lại trên UNSW-NB15 và CIC-IDS2017, nhưng đó vẫn là traffic sinh trong phòng lab, và CIC-IDS2017 có lỗi gán nhãn đã được ghi nhận (Engelen et al., 2021). Bước kiểm chứng cuối cùng phải làm trên NetFlow/Zeek của chính tổ chức.
+- Bản MachineLearningCSV của CIC-IDS2017 không có IP nguồn/đích hay timestamp, nên chưa thử được đặc trưng gộp theo host và cửa sổ thời gian như khuyến nghị ở 3.4.
 - Dataset phishing có bias thu thập (xem 3.3), và đặc trưng ngoài được đo tại thời điểm thu thập.
 - Chưa tinh chỉnh siêu tham số (dùng giá trị phổ biến), chưa chạy nhiều seed để có khoảng tin cậy.
 - Chưa thử mô hình deep learning (LSTM DeepLog, autoencoder, Transformer cho log). Lý do: mục tiêu là các mô hình chạy CPU, dễ vận hành; đây là hướng mở rộng tiếp theo.
@@ -136,6 +181,9 @@ Trong ba họ có giám sát, **LightGBM là lựa chọn mặc định hợp l�
 - Du, M., Li, F., Zheng, G., Srikumar, V. (2017). *DeepLog: Anomaly detection and diagnosis from system logs through deep learning.* ACM CCS.
 - He, S., Zhu, J., He, P., Lyu, M. (2016). *Experience report: System log analysis for anomaly detection.* ISSRE (loglizer).
 - Vrbančič, G., Fister, I., Podgorelec, V. (2020). *Datasets for phishing websites detection.* Data in Brief, 33.
+- Moustafa, N., Slay, J. (2015). *UNSW-NB15: a comprehensive data set for network intrusion detection systems.* MilCIS.
+- Sharafaldin, I., Lashkari, A. H., Ghorbani, A. (2018). *Toward generating a new intrusion detection dataset and intrusion traffic characterization.* ICISSP.
+- Engelen, G., Rimmer, V., Joosen, W. (2021). *Troubleshooting an intrusion detection dataset: the CICIDS2017 case study.* IEEE S&P Workshops.
 - Liu, F. T., Ting, K. M., Zhou, Z.-H. (2008). *Isolation Forest.* ICDM.
 - Breunig, M. et al. (2000). *LOF: Identifying density-based local outliers.* SIGMOD.
 - Ke, G. et al. (2017). *LightGBM: A highly efficient gradient boosting decision tree.* NeurIPS.

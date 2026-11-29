@@ -9,10 +9,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-from soc_ml import log_anomaly, nids, phishing  # noqa: E402
+from soc_ml import log_anomaly, nids, nids_modern, phishing  # noqa: E402
 
 KEYS = ["precision", "recall", "f1", "fpr", "roc_auc", "pr_auc", "recall@fpr=1%", "train_seconds"]
-TASKS = {"nids": nids.run, "logs": log_anomaly.run, "phishing": phishing.run}
+TASKS = {"nids": nids.run, "nids_modern": nids_modern.run, "logs": log_anomaly.run, "phishing": phishing.run}
 
 
 def table(title, models):
