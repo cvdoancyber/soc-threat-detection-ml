@@ -1,0 +1,106 @@
+{
+  "dataset": {
+    "train": 125973,
+    "test": 22544,
+    "test_attack_ratio": 0.5692,
+    "test_novel_attack_rows": 3750
+  },
+  "models": {
+    "LogisticRegression": {
+      "precision": 0.9147,
+      "recall": 0.6206,
+      "f1": 0.7395,
+      "fpr": 0.0765,
+      "roc_auc": 0.7774,
+      "pr_auc": 0.8613,
+      "recall@fpr=1%": 0.3733,
+      "tp": 7964,
+      "fp": 743,
+      "fn": 4869,
+      "tn": 8968,
+      "precision@100": 1.0,
+      "precision@1000": 0.956,
+      "train_seconds": 3.36,
+      "recall_by_group": {
+        "DoS": 0.821,
+        "Probe": 0.7493,
+        "R2L": 0.0048,
+        "U2R": 0.194
+      },
+      "recall_novel_attacks": 0.396,
+      "recall_known_attacks": 0.7133
+    },
+    "RandomForest": {
+      "precision": 0.9686,
+      "recall": 0.6253,
+      "f1": 0.76,
+      "fpr": 0.0268,
+      "roc_auc": 0.9612,
+      "pr_auc": 0.9646,
+      "recall@fpr=1%": 0.4538,
+      "tp": 8025,
+      "fp": 260,
+      "fn": 4808,
+      "tn": 9451,
+      "precision@100": 1.0,
+      "precision@1000": 0.995,
+      "train_seconds": 5.88,
+      "recall_by_group": {
+        "DoS": 0.8158,
+        "Probe": 0.7344,
+        "R2L": 0.053,
+        "U2R": 0.1493
+      },
+      "recall_novel_attacks": 0.2771,
+      "recall_known_attacks": 0.7691
+    },
+    "LightGBM": {
+      "precision": 0.9667,
+      "recall": 0.6316,
+      "f1": 0.764,
+      "fpr": 0.0287,
+      "roc_auc": 0.9624,
+      "pr_auc": 0.9661,
+      "recall@fpr=1%": 0.4334,
+      "tp": 8105,
+      "fp": 279,
+      "fn": 4728,
+      "tn": 9432,
+      "precision@100": 0.96,
+      "precision@1000": 0.996,
+      "train_seconds": 2.69,
+      "recall_by_group": {
+        "DoS": 0.8355,
+        "Probe": 0.7014,
+        "R2L": 0.0554,
+        "U2R": 0.2388
+      },
+      "recall_novel_attacks": 0.3141,
+      "recall_known_attacks": 0.7626
+    },
+    "IsolationForest (unsupervised)": {
+      "precision": 0.9767,
+      "recall": 0.6161,
+      "f1": 0.7555,
+      "fpr": 0.0195,
+      "roc_auc": 0.9419,
+      "pr_auc": 0.954,
+      "recall@fpr=1%": 0.5377,
+      "tp": 7906,
+      "fp": 189,
+      "fn": 4927,
+      "tn": 9522,
+      "precision@100": 0.99,
+      "precision@1000": 0.993,
+      "train_seconds": 0.67,
+      "recall_by_group": {
+        "DoS": 0.745,
+        "Probe": 0.9087,
+        "R2L": 0.0481,
+        "U2R": 0.1642
+      },
+      "recall_novel_attacks": 0.5899,
+      "recall_known_attacks": 0.6269
+    }
+  }
+}
